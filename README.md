@@ -14,6 +14,14 @@ A reactive operator family shares a computational responsibility. Its members va
 
 We build on the [Conceptual Foundations](https://github.com/hansschenker/rxjs-cf), the [RxJS Vocabulary](https://github.com/hansschenker/rxjs-vocabulary) and the [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox). This repository is the research and verification home for operator redesign. The Toolbox contains practical reusable operators and interactive examples.
 
+## Stable Core, Open Behavior (SCOB)
+
+**The number of core operators remains constant, while the number of supported behaviors remains extensible.**
+
+Our research hypothesis is that approximately 117 operator names could be represented by approximately 30 core behavioral abstractions. The final core must emerge from discovery and verification, not from a numerical quota. Built-in policies and user-defined extensions should grow without growing the core vocabulary. An open, typed policy contract is a further research goal beyond the initial closed dispatchers.
+
+[Design philosophy, extension contracts and Essential Statements](docs/DESIGN-PHILOSOPHY.md)
+
 ## Initial case studies
 
 | Case | Common strategy | Redesigned interface |
@@ -53,7 +61,11 @@ The Until policy also expresses time-based boundaries using a timer source, such
 
 ## Research method
 
-**Intuition → Specification → Verification**
+**Discovery → Design → Verification**
+
+The structure is discovered. Its representation is designed. Its correctness is verified.
+
+This research methodology complements our teaching method, **Intuition → Specification → Verification**. Discover invariant responsibilities by comparing native behaviors, design the typed family and its extension contracts, then verify behavior and lifecycle obligations independently. Counterexamples return us to an earlier phase.
 
 1. Identify the family's shared responsibility.
 2. Classify strategies and behavioral policies.
