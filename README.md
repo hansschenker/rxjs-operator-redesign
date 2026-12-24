@@ -29,6 +29,7 @@ Our research hypothesis is that approximately 117 operator names could be repres
 | RD-01 | Provide a fallback | `defaultIf` |
 | RD-02 | Take values | `takeD` |
 | RD-03 | Skip values | `skipD` |
+| RD-04 | Discover fundamental operator families | [34 candidate families](research/RD-04-FUNDAMENTAL-FAMILIES.md) |
 
 ### RD-01 — Fallback operators
 
@@ -59,6 +60,12 @@ The Until policy also expresses time-based boundaries using a timer source, such
 
 [Implementation](src/take-skip/index.ts) · [Type checks](src/take-skip/types.ts) · [Verification](tests/take-skip.test.mjs)
 
+## RD-04 — Fundamental operator families
+
+The first complete public-API inventory of RxJS 7.8.2 identifies **114 pipeable names across the root and operator entry points (110 distinct function identities), with 29 candidate families containing pipeable members**. Including 28 root creation/static functions and two source constants gives 144 qualified name/role entries in **34 candidate families**. Five are creation-only. This is a working discovery result, not a minimality proof or a finished generalized API.
+
+[Research report](research/RD-04-FUNDAMENTAL-FAMILIES.md) · [Complete inventory](research/INVENTORY.md) · [Machine-readable catalog](research/inventory.json) · [Verification tests](tests/family-discovery.test.mjs)
+
 ## Research method
 
 **Discovery → Design → Verification**
@@ -88,7 +95,7 @@ The build uses strict TypeScript 5.8.3. The tests cover each initial case, inclu
 
 ## Future research
 
-Potential families include Buffer and Window, flattening and retry. Each candidate will receive an independent specification and verification before being treated as a supported redesign. Runtime policy reconfiguration, transactional coordination and a smaller computational basis are separate research questions.
+RD-04 discovers candidate families across the full public inventory. Each candidate still requires an independent, complete specification and verification of its redesigned interface before being treated as a supported redesign. Runtime policy reconfiguration, transactional coordination and a smaller computational basis are separate research questions.
 
 ## Contributors
 
