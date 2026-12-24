@@ -2,6 +2,8 @@
 
 *RxJS 7.8.2 · Stable Core, Open Behavior · Hans Schenker and ChatGPT (OpenAI) · 24 December 2026*
 
+> **Follow-up:** [RD-05 — Executable family dispatchers](../docs/IMPLEMENTATION-GUIDE.md) implements initial prototypes for all 34 candidates after this discovery study. The historical design and scope described below remain the RD-04 baseline.
+
 ## Finding
 
 **114 pipeable names → 29 candidate families with pipeable members.** Including source creation and static coordination gives **144 name/role entries → 34 candidate families** (five creation-only, 29 with pipeable members).

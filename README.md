@@ -30,6 +30,7 @@ Our research hypothesis is that approximately 117 operator names could be repres
 | RD-02 | Take values | `takeD` |
 | RD-03 | Skip values | `skipD` |
 | RD-04 | Discover fundamental operator families | [34 candidate families](research/RD-04-FUNDAMENTAL-FAMILIES.md) |
+| RD-05 | Implement parameterized family prototypes | [Executable policy dispatchers](docs/IMPLEMENTATION-GUIDE.md) |
 
 ### RD-01 — Fallback operators
 
@@ -66,6 +67,14 @@ The first complete public-API inventory of RxJS 7.8.2 identifies **114 pipeable 
 
 [Research report](research/RD-04-FUNDAMENTAL-FAMILIES.md) · [Complete inventory](research/INVENTORY.md) · [Machine-readable catalog](research/inventory.json) · [Verification tests](tests/family-discovery.test.mjs)
 
+## RD-05 — Executable family dispatchers
+
+All 34 candidate families now have executable TypeScript prototype interfaces. The functions use the original takeD/skipD approach: discriminated tuples or typed overloads select a native RxJS strategy. The original fallback, take and skip remain, and take also supports first match, last match and positional selection. Singleton families expose the existing groupBy and expand unchanged through typed aliases.
+
+[Implementation guide and examples](docs/IMPLEMENTATION-GUIDE.md) · [Source modules](src/families) · [Implementation verification](tests/generalized-families.test.mjs)
+
+The three layers remain distinct: family discovery, executable policy dispatch and future open user-defined policy contracts. These prototypes cover the representative policies in the guide, not every historical RxJS overload. They do not yet implement SCOB's custom-policy engine.
+
 ## Research method
 
 **Discovery → Design → Verification**
@@ -95,7 +104,7 @@ The build uses strict TypeScript 5.8.3. The tests cover each initial case, inclu
 
 ## Future research
 
-RD-04 discovers candidate families across the full public inventory. Each candidate still requires an independent, complete specification and verification of its redesigned interface before being treated as a supported redesign. Runtime policy reconfiguration, transactional coordination and a smaller computational basis are separate research questions.
+RD-04 discovers candidate families across the full public inventory. RD-05 provides executable dispatcher prototypes. Each candidate still requires complete per-overload specifications and verification before being treated as a stable supported redesign. Runtime policy reconfiguration, transactional coordination and a smaller computational basis are separate research questions.
 
 ## Contributors
 
