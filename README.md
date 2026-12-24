@@ -1,0 +1,86 @@
+# RxJS Operator Redesign
+
+*Generalizing reactive operators through Strategy, Policy and Parameterization.*
+
+> **Behavior = Strategy + Policy + Parameterization**
+
+Our objective is to reduce the complexity of the operator interface while preserving the expressiveness of reactive computation.
+
+**Reference implementation** — RxJS 7.8.2. **Status** — Experimental redesign study, initiated 24 December 2026.
+
+## Why redesign?
+
+A reactive operator family shares a computational responsibility. Its members vary in strategies, policies or parameterizations. Once we recognize these relationships, we can make the choices explicit in a generalized, type-safe interface.
+
+We build on the [Conceptual Foundations](https://github.com/hansschenker/rxjs-cf), the [RxJS Vocabulary](https://github.com/hansschenker/rxjs-vocabulary) and the [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox). This repository is the research and verification home for operator redesign. The Toolbox contains practical reusable operators and interactive examples.
+
+## Initial case studies
+
+| Case | Common strategy | Redesigned interface |
+| --- | --- | --- |
+| RD-01 | Provide a fallback | `defaultIf` |
+| RD-02 | Take values | `takeD` |
+| RD-03 | Skip values | `skipD` |
+
+### RD-01 — Fallback operators
+
+```ts
+request$.pipe(defaultIf('error', []))
+request$.pipe(defaultIf(['empty', 'error', 'nullish'], []))
+scores$.pipe(defaultIf(score => score < 0, 0))
+```
+
+One fallback strategy supports four policies: empty completion, source error, nullish value and a user-supplied predicate. A static default or lazy factory supplies the parameterization. The implementation materializes the source notifications and uses native operator composition to preserve cancellation.
+
+[Implementation](src/fallback/index.ts) · [Error example](src/fallback/example.ts) · [Verification](tests/fallback.test.mjs) · [Original Toolbox study](https://github.com/hansschenker/rxjs-operator-toolbox/tree/main/fallback)
+
+### RD-02 and RD-03 — Take and Skip
+
+D stands for Dynamic, as proposed by Hans Schenker. The generalized interface chooses the applicable native behavioral policy when the workflow is described. An Until notifier can dynamically control a running execution. Changing the chosen policy on an already active execution would require a separate higher-order design.
+
+| Policy | Take | Skip |
+| --- | --- | --- |
+| Count | `takeD('count', 3)` | `skipD('count', 3)` |
+| Last | `takeD('last', 3)` | `skipD('last', 3)` |
+| While | `takeD('while', x => x < 5)` | `skipD('while', x => x < 5)` |
+| Until | `takeD('until', stop$)` | `skipD('until', start$)` |
+
+Eight native operator names become two generalized interfaces. The behaviors keep their distinct timing, state and termination requirements, including the inclusive option for Take While. The initial realization delegates to native RxJS operators and preserves type narrowing for non-inclusive type-guard Take While.
+
+The Until policy also expresses time-based boundaries using a timer source, such as `takeD('until', timer(5000))`.
+
+[Implementation](src/take-skip/index.ts) · [Type checks](src/take-skip/types.ts) · [Verification](tests/take-skip.test.mjs)
+
+## Research method
+
+**Intuition → Specification → Verification**
+
+1. Identify the family's shared responsibility.
+2. Classify strategies and behavioral policies.
+3. Identify the parameters required by each policy.
+4. Specify the typed interface and its notification, timing, state, sharing, cancellation and termination behavior.
+5. Implement the redesigned operator using native composition or an explicitly justified new implementation.
+6. Verify output histories, subscription lifetimes, type inference and errors against the RxJS 7.8.2 reference behavior.
+
+An API with fewer names still needs a complete specification of its behavioral choices. Current tests provide finite witnesses and regression checks; a claim of general semantic equivalence requires a defined scope and corresponding evidence.
+
+## Verification
+
+```bash
+npm ci
+npm test
+npm run example:fallback
+```
+
+The build uses strict TypeScript 5.8.3. The tests cover each initial case, including timing, early cancellation, source errors, callback failures, independent execution state and GlobalConfig diagnostics. The fallback suite also enumerates 992 finite histories over all 16 policy combinations and both terminal kinds.
+
+## Future research
+
+Potential families include Buffer and Window, flattening and retry. Each candidate will receive an independent specification and verification before being treated as a supported redesign. Runtime policy reconfiguration, transactional coordination and a smaller computational basis are separate research questions.
+
+## Contributors
+
+- **[Hans Schenker](https://github.com/hansschenker)** — project initiator, research direction and operator redesign concepts.
+- **[ChatGPT (OpenAI)](https://chatgpt.com/)** — AI co-author, operator design, TypeScript implementation, documentation and verification.
+
+See the [project contributor list](CONTRIBUTORS.md). Credit for RxJS belongs to its authors and contributors.
