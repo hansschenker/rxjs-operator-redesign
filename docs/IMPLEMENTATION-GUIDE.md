@@ -25,7 +25,7 @@ No source runs when a pipeable operator is described. Policy selection happens a
 
 ## Family interfaces and representative usage
 
-Use [RD-07’s eight Responsibility Areas](../research/RD-07-RESPONSIBILITY-AREAS.md#eight-responsibility-areas) to find a family by the decision you need to make. The family IDs below link that teaching model to the current implementations.
+Use [RD-07’s eight Responsibility Areas](../research/RD-07-RESPONSIBILITY-AREAS.md#eight-responsibility-areas) to find a family by the decision you need to make. The family IDs below link that teaching model to the current implementations. See [RD-08](../research/RD-08-OPERATOR-COMPOSITION.md) for two workflows that compose these families and test which actions reach the consumer.
 
 Import from `src/index.ts` in the project, or compile and use `dist/index.js` (this is a private research project, not a published npm library).
 

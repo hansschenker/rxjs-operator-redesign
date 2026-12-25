@@ -33,6 +33,7 @@ Our research hypothesis is that approximately 117 operator names could be repres
 | RD-05 | Implement parameterized family prototypes | [Executable policy dispatchers](docs/IMPLEMENTATION-GUIDE.md) |
 | RD-06 | Verify 12 operator families | [Family, Strategy, Parameter and Invariants](research/RD-06-FAMILY-STRATEGY-PARAMETER-AND-INVARIANTS.md) |
 | RD-07 | Find a family by responsibility | [Eight Responsibility Areas and the five-level hierarchy](research/RD-07-RESPONSIBILITY-AREAS.md) |
+| RD-08 | Compose families into a workflow | [Operator Composition · Snake and Dynamic Server-Side Pagination](research/RD-08-OPERATOR-COMPOSITION.md) |
 
 ### RD-01 — Fallback operators
 
@@ -92,6 +93,16 @@ RD-06 checks 12 families against independent models and RxJS 7.8.2. The same 12 
 When someone at a packing station presses Stop, should the workflow finish processing the readings already collected or cancel the work in progress? Follow the same three calls through two different workflows. Moving `takeD('until', stop$)` changes whether Buffer and Flatten receive completion or cancellation.
 
 [Eight areas and 34 families](research/RD-07-RESPONSIBILITY-AREAS.md#eight-responsibility-areas) · [Five levels and three practical examples](research/RD-07-RESPONSIBILITY-AREAS.md#five-levels-three-practical-examples) · [Run the examples](tests/rd-07.test.mjs)
+
+## RD-08 — Operator Composition
+
+Snake is moving right. The player presses Up and Left before the next tick. Which input should win? Now change a filter on page 7. Which request may update the table? [RD-08](research/RD-08-OPERATOR-COMPOSITION.md) compares the first legal turn with the latest complete query. It examines how operator order changes what each step can observe, remember and cancel.
+
+[Snake Game](research/RD-08-OPERATOR-COMPOSITION.md#uc-01--snake-game) · [Dynamic Server-Side Pagination](research/RD-08-OPERATOR-COMPOSITION.md#uc-02--dynamic-server-side-pagination) · [TypeScript and tests](tests/rd-08)
+
+Use `npm run test:rd-08` to replay the examples and generate new input histories. The pagination example includes page size, First, Backward, Forward and Last, sorting, filtering, request cancellation and recovery.
+
+[Dynamic counter](research/RD-08-OPERATOR-COMPOSITION.md#companion-experiment--dynamic-counter) · Run `npm run example:rd-08` and open `dist/rd-08/counter.html` offline. This companion experiment builds on [BioPhoton’s teaching example](https://github.com/BioPhoton/rxjs-operating-heavily-dynamic-uis). Change the period, direction and step to discover which edits replace the clock.
 
 ## Research method
 

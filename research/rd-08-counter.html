@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynamic counter · RxJS 7.8.2 · RD-08</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f3f5f8;
+      --surface: #fff;
+      --ink: #18283b;
+      --secondary: #50647a;
+      --border: #ced8e2;
+      --primary: #1550a2;
+      --on-primary: #fff;
+      --running: #096953;
+      --focus: #b86113;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #121820;
+        --surface: #1b2533;
+        --ink: #eff4ff;
+        --secondary: #b4c5da;
+        --border: #435469;
+        --primary: #a9caff;
+        --on-primary: #102442;
+        --running: #77e6bf;
+        --focus: #ffbe74;
+      }
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font: 1rem/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+    }
+    main { max-width: 55rem; margin: auto; padding: clamp(1rem, 4vw, 2.25rem) }
+    h1, h2, p, ol { margin: 0 }
+    h1 { font-size: clamp(1.7rem, 5vw, 2.15rem); letter-spacing: -.04em }
+    h2, label { font-size: 1rem; font-weight: 650 }
+    .byline, .hint, footer, .time { color: var(--secondary); font-size: .86rem }
+    .byline { font-weight: 600; letter-spacing: .035em }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 1rem; padding: clamp(.85rem, 3vw, 1.4rem); margin-top: 1rem;
+    }
+    .row, li { display: flex; align-items: center; justify-content: space-between; gap: .55rem }
+    .readout { flex-wrap: wrap }
+    #count {
+      display: block; text-align: center; font-size: clamp(2.5rem, 9vw, 4.25rem);
+      font-weight: 650; letter-spacing: -.05em; line-height: 1.35; margin: .1rem 0 .65rem;
+    }
+    #count.long { font-size: clamp(1.2rem, 6.8vw, 3.2rem) }
+    #status { font-weight: 650; color: var(--secondary) }
+    #status.active { color: var(--running) }
+    #status::before { content: ''; display: inline-block; width: .55rem; height: .55rem; background: currentColor; border-radius: 50%; margin-right: .45rem }
+    button, input, select {
+      font: inherit; min-width: 0; min-height: 2.75rem; padding: .45rem .75rem; border-radius: .55rem;
+      color: var(--ink); border: 1px solid var(--border); background: var(--surface);
+    }
+    button, select { cursor: pointer }
+    button { font-weight: 600 }
+    input, select { width: 100% }
+    input { flex: 1 }
+    button:hover:enabled, select:hover { border-color: var(--primary) }
+    button:disabled { background: var(--paper); color: var(--secondary); cursor: default }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+    .transport { max-width: 26rem; margin: auto }
+    .transport button { flex: 1 }
+    .transport .primary:enabled { background: var(--primary); color: var(--on-primary); border-color: var(--primary) }
+    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1.75rem }
+    .settings > * { display: grid; gap: .35rem; min-width: 0; align-content: start }
+    .log-head { flex-wrap: wrap; margin-bottom: .3rem }
+    ol { list-style: none; padding: 0 }
+    li { padding: .45rem 0; border-top: 1px solid var(--border); font-size: .92rem; flex-wrap: wrap }
+    li:first-child { border: 0; font-weight: 650 }
+    li .event { flex: 1; min-width: 6rem; overflow-wrap: anywhere }
+    .time { min-width: 4.5rem }
+    footer { margin-top: 1rem }
+    a { color: var(--primary); text-underline-offset: .18em }
+    @media (max-width: 39rem) {
+      .settings { grid-template-columns: minmax(0, 1fr) }
+      .transport button { padding-inline: .3rem }
+      .time { min-width: 3.7rem }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="byline">RxJS Operator Redesign · RD-08 · RxJS 7.8.2</p>
+      <h1>Dynamic counter</h1>
+      <p>Start the counter. Change direction between ticks, then change the period. Which action moves the next tick?</p>
+    </header>
+
+    <section class="panel" aria-label="Counter">
+      <div class="row readout">
+        <span id="status" role="status">Paused</span>
+        <span class="hint" id="rule">+1 every 1,000 ms</span>
+      </div>
+      <output id="count" aria-label="Current count" aria-live="off">0</output>
+      <div class="row transport">
+        <button type="button" id="start" class="primary">Start</button>
+        <button type="button" id="pause" class="primary" disabled>Pause</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+    </section>
+
+    <section class="panel settings" aria-label="Counter parameters">
+      <div>
+        <label for="period">Period</label>
+        <select id="period" aria-describedby="period-hint">
+          <option value="250">250 ms</option>
+          <option value="500">500 ms</option>
+          <option value="1000" selected>1,000 ms</option>
+          <option value="2000">2,000 ms</option>
+        </select>
+        <p class="hint" id="period-hint">Start and period changes wait a full period for the next tick.</p>
+      </div>
+      <div>
+        <label for="direction">Direction</label>
+        <select id="direction" aria-describedby="direction-hint">
+          <option value="up">Up</option>
+          <option value="down">Down</option>
+        </select>
+        <p class="hint" id="direction-hint">The next scheduled tick uses the new direction.</p>
+      </div>
+      <form id="step-form">
+        <label for="step">Step size</label>
+        <div class="row">
+          <input id="step" type="number" min="1" max="100" step="1" required value="1" aria-describedby="step-hint">
+          <button type="submit" id="apply-step">Apply step</button>
+        </div>
+        <p class="hint" id="step-hint">Choose 1 to 100. The clock keeps its schedule.</p>
+      </form>
+      <form id="set-form">
+        <label for="set">Set count</label>
+        <div class="row">
+          <input id="set" type="number" min="-9007199254740991" max="9007199254740991" step="1" required value="0" aria-describedby="set-hint">
+          <button type="submit" id="apply-set">Set count</button>
+        </div>
+        <p class="hint" id="set-hint">Apply a whole number immediately, including zero or a negative value.</p>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="log-heading">
+      <div class="row log-head">
+        <h2 id="log-heading">Recent events</h2>
+        <span class="hint">Seconds since opening · newest first</span>
+      </div>
+      <ol id="log" aria-label="Elapsed time, event and resulting count"></ol>
+      <p class="hint">Pause keeps your settings. Reset restores the initial count and settings and pauses the clock.</p>
+    </section>
+
+    <footer>
+      Original RD-08 experiment by Hans Schenker and ChatGPT (OpenAI).
+      Teaching idea from <a href="https://github.com/BioPhoton/rxjs-operating-heavily-dynamic-uis">BioPhoton’s dynamic UI examples</a>.
+      This file runs RxJS 7.8.2 offline.
+    </footer>
+  </main>
+
+  <script>/* RXJS_BUNDLE */</script>
+  <script type="module">/* COUNTER_MODULE */
+    const rx = window.rxjs
+    if (!rx) {
+      document.querySelector('main').textContent =
+        'This is the source template. Run npm run example:rd-08 in the repository, then open dist/rd-08/counter.html.'
+    } else {
+      const get = id => document.getElementById(id)
+      const actions$ = new rx.Subject()
+      const stop$ = new rx.Subject()
+      const started = performance.now()
+      const listeners = new AbortController()
+      const on = (id, event, handler) => get(id).addEventListener(event, handler, { signal: listeners.signal })
+
+      function record(event, count) {
+        const row = document.createElement('li')
+        const time = ((performance.now() - started) / 1000).toFixed(2) + ' s'
+        for (const [name, value] of [['time', time], ['event', event], ['result', count]]) {
+          const text = document.createElement('span')
+          text.className = name
+          text.textContent = value
+          row.append(text)
+        }
+        const log = get('log')
+        log.prepend(row)
+        if (log.childElementCount > 5) log.lastElementChild.remove()
+      }
+
+      // Synchronous actions label their own outputs. Independent clock emissions are ticks.
+      let cause = 'Initial state'
+      const counter = createCounter(rx, actions$, stop$).subscribe(state => {
+        const { count, running, period, step, direction } = state
+        get('count').value = String(count)
+        get('count').classList.toggle('long', String(count).length > 9)
+        const status = running ? 'Running' : 'Paused'
+        if (get('status').textContent !== status) get('status').textContent = status
+        get('status').classList.toggle('active', running)
+        get('rule').textContent = (direction === 'up' ? '+' : '−') + step + ' every ' + period.toLocaleString('en-US') + ' ms'
+        get('start').disabled = running
+        get('pause').disabled = !running
+        if (get('direction').value !== direction) get('direction').value = direction
+        if (get('period').value !== String(period)) get('period').value = String(period)
+        record(cause === 'Tick' && !running ? 'Paused at integer limit' : cause, count)
+      })
+      cause = 'Tick'
+
+      function send(action, label) {
+        cause = label
+        actions$.next(action)
+        cause = 'Tick'
+      }
+
+      on('start', 'click', () => send({ kind: 'start' }, 'Start'))
+      on('pause', 'click', () => send({ kind: 'pause' }, 'Pause'))
+      on('reset', 'click', () => {
+        get('step-form').reset()
+        get('set-form').reset()
+        send({ kind: 'reset' }, 'Reset')
+      })
+      on('period', 'change', event => {
+        const value = Number(event.target.value)
+        send({ kind: 'period', value }, 'Period ' + value + ' ms')
+      })
+      on('direction', 'change', event => {
+        const value = event.target.value
+        send({ kind: 'direction', value }, 'Direction ' + value)
+      })
+      for (const kind of ['step', 'set']) {
+        on(kind + '-form', 'submit', event => {
+          event.preventDefault()
+          const value = get(kind).valueAsNumber
+          if (Number.isSafeInteger(value)) {
+            send({ kind, value }, kind === 'step' ? 'Step ' + value : 'Set count')
+          }
+        })
+      }
+      window.addEventListener('pagehide', event => {
+        if (event.persisted) {
+          send({ kind: 'pause' }, 'Page paused')
+          return
+        }
+        listeners.abort()
+        stop$.next()
+        counter.unsubscribe()
+        actions$.complete()
+        stop$.complete()
+      }, { signal: listeners.signal })
+    }
+  </script>
+</body>
+</html>
