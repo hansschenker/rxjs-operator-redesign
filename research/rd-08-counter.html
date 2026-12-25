@@ -160,94 +160,102 @@
     </footer>
   </main>
 
-  <script>/* RXJS_BUNDLE */</script>
-  <script type="module">/* COUNTER_MODULE */
-    const rx = window.rxjs
-    if (!rx) {
+  <script>
+    /* RXJS_BUNDLE */
+    if (!globalThis.rxjs) {
       document.querySelector('main').textContent =
         'This is the source template. Run npm run example:rd-08 in the repository, then open dist/rd-08/counter.html.'
-    } else {
-      const get = id => document.getElementById(id)
-      const actions$ = new rx.Subject()
-      const stop$ = new rx.Subject()
-      const started = performance.now()
-      const listeners = new AbortController()
-      const on = (id, event, handler) => get(id).addEventListener(event, handler, { signal: listeners.signal })
-
-      function record(event, count) {
-        const row = document.createElement('li')
-        const time = ((performance.now() - started) / 1000).toFixed(2) + ' s'
-        for (const [name, value] of [['time', time], ['event', event], ['result', count]]) {
-          const text = document.createElement('span')
-          text.className = name
-          text.textContent = value
-          row.append(text)
-        }
-        const log = get('log')
-        log.prepend(row)
-        if (log.childElementCount > 5) log.lastElementChild.remove()
-      }
-
-      // Synchronous actions label their own outputs. Independent clock emissions are ticks.
-      let cause = 'Initial state'
-      const counter = createCounter(rx, actions$, stop$).subscribe(state => {
-        const { count, running, period, step, direction } = state
-        get('count').value = String(count)
-        get('count').classList.toggle('long', String(count).length > 9)
-        const status = running ? 'Running' : 'Paused'
-        if (get('status').textContent !== status) get('status').textContent = status
-        get('status').classList.toggle('active', running)
-        get('rule').textContent = (direction === 'up' ? '+' : '−') + step + ' every ' + period.toLocaleString('en-US') + ' ms'
-        get('start').disabled = running
-        get('pause').disabled = !running
-        if (get('direction').value !== direction) get('direction').value = direction
-        if (get('period').value !== String(period)) get('period').value = String(period)
-        record(cause === 'Tick' && !running ? 'Paused at integer limit' : cause, count)
-      })
-      cause = 'Tick'
-
-      function send(action, label) {
-        cause = label
-        actions$.next(action)
-        cause = 'Tick'
-      }
-
-      on('start', 'click', () => send({ kind: 'start' }, 'Start'))
-      on('pause', 'click', () => send({ kind: 'pause' }, 'Pause'))
-      on('reset', 'click', () => {
-        get('step-form').reset()
-        get('set-form').reset()
-        send({ kind: 'reset' }, 'Reset')
-      })
-      on('period', 'change', event => {
-        const value = Number(event.target.value)
-        send({ kind: 'period', value }, 'Period ' + value + ' ms')
-      })
-      on('direction', 'change', event => {
-        const value = event.target.value
-        send({ kind: 'direction', value }, 'Direction ' + value)
-      })
-      for (const kind of ['step', 'set']) {
-        on(kind + '-form', 'submit', event => {
-          event.preventDefault()
-          const value = get(kind).valueAsNumber
-          if (Number.isSafeInteger(value)) {
-            send({ kind, value }, kind === 'step' ? 'Step ' + value : 'Set count')
-          }
-        })
-      }
-      window.addEventListener('pagehide', event => {
-        if (event.persisted) {
-          send({ kind: 'pause' }, 'Page paused')
-          return
-        }
-        listeners.abort()
-        stop$.next()
-        counter.unsubscribe()
-        actions$.complete()
-        stop$.complete()
-      }, { signal: listeners.signal })
     }
+  </script>
+  <script type="importmap">{}</script>
+  <script type="module">
+    import { Subject } from 'rxjs'
+    import { createCounter } from 'rd-08/counter'
+
+    const get = id => document.getElementById(id)
+    const actions$ = new Subject()
+    const stop$ = new Subject()
+    const started = performance.now()
+    const listeners = new AbortController()
+    const on = (id, event, handler) => get(id).addEventListener(event, handler, { signal: listeners.signal })
+
+    function record(event, count) {
+      const row = document.createElement('li')
+      const time = ((performance.now() - started) / 1000).toFixed(2) + ' s'
+      for (const [name, value] of [['time', time], ['event', event], ['result', count]]) {
+        const text = document.createElement('span')
+        text.className = name
+        text.textContent = value
+        row.append(text)
+      }
+      const log = get('log')
+      log.prepend(row)
+      if (log.childElementCount > 5) log.lastElementChild.remove()
+    }
+
+    // Synchronous actions label their own outputs. Independent clock emissions are ticks.
+    let cause = 'Initial state'
+
+    function render(state) {
+      const { count, running, period, step, direction } = state
+      get('count').value = String(count)
+      get('count').classList.toggle('long', String(count).length > 9)
+      const status = running ? 'Running' : 'Paused'
+      if (get('status').textContent !== status) get('status').textContent = status
+      get('status').classList.toggle('active', running)
+      get('rule').textContent = (direction === 'up' ? '+' : '−') + step + ' every ' + period.toLocaleString('en-US') + ' ms'
+      get('start').disabled = running
+      get('pause').disabled = !running
+      if (get('direction').value !== direction) get('direction').value = direction
+      if (get('period').value !== String(period)) get('period').value = String(period)
+      record(cause === 'Tick' && !running ? 'Paused at integer limit' : cause, count)
+    }
+
+    const model$ = createCounter(actions$, stop$)
+    const subscription = model$.subscribe(render)
+    cause = 'Tick'
+
+    function send(action, label) {
+      cause = label
+      actions$.next(action)
+      cause = 'Tick'
+    }
+
+    on('start', 'click', () => send({ kind: 'start' }, 'Start'))
+    on('pause', 'click', () => send({ kind: 'pause' }, 'Pause'))
+    on('reset', 'click', () => {
+      get('step-form').reset()
+      get('set-form').reset()
+      send({ kind: 'reset' }, 'Reset')
+    })
+    on('period', 'change', event => {
+      const value = Number(event.target.value)
+      send({ kind: 'period', value }, 'Period ' + value + ' ms')
+    })
+    on('direction', 'change', event => {
+      const value = event.target.value
+      send({ kind: 'direction', value }, 'Direction ' + value)
+    })
+    for (const kind of ['step', 'set']) {
+      on(kind + '-form', 'submit', event => {
+        event.preventDefault()
+        const value = get(kind).valueAsNumber
+        if (Number.isSafeInteger(value)) {
+          send({ kind, value }, kind === 'step' ? 'Step ' + value : 'Set count')
+        }
+      })
+    }
+    window.addEventListener('pagehide', event => {
+      if (event.persisted) {
+        send({ kind: 'pause' }, 'Page paused')
+        return
+      }
+      listeners.abort()
+      stop$.next()
+      subscription.unsubscribe()
+      actions$.complete()
+      stop$.complete()
+    }, { signal: listeners.signal })
   </script>
 </body>
 </html>

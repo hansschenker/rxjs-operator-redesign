@@ -149,6 +149,23 @@ Run `npm run example:rd-08` after installing the dependencies. Open **`dist/rd-0
 3. Change the period to two seconds. The next tick waits two full seconds. Compare the event times in the log.
 4. Pause, resume and reset. Pause preserves the count and settings. Reset restores the initial paused model.
 
+### Read the counter workflow
+
+`createCounter` takes two event sources. User actions change the Model. A Stop signal ends the workflow and releases its clock. Pause leaves the controls connected so Start can resume counting.
+
+```ts
+import { Subject } from 'rxjs'
+import { createCounter, type CounterAction } from './counter.js'
+
+const actions$ = new Subject<CounterAction>()
+const stop$ = new Subject<void>()
+const model$ = createCounter(actions$, stop$)
+
+const subscription = model$.subscribe(render)
+```
+
+The [counter](../tests/rd-08/counter.ts) uses named imports from `rxjs`. Follow the values from `merge` through `scan` to see how user actions and ticks update the same state. The clock observes just the active period or `null`. That is why a new step size can change the next count without moving the next tick. The offline builder resolves the same imports locally through an import map.
+
 ### What changed and why
 
 | Decision | BioPhoton reference | RD-08 experiment |
