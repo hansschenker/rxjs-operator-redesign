@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../dist/rd-06",
+    "declaration": false,
+    "types": ["node"]
+  },
+  "include": ["*.ts"]
+}

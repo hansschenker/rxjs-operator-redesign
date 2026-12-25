@@ -6,10 +6,16 @@
   "description": "Generalizing reactive operators through Strategy, Policy and Parameterization",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "build:tests": "npm run build && tsc -p tests/rd-06",
+    "test": "npm run build:tests && node --test tests/*.test.mjs dist/rd-06/contracts.test.js",
+    "test:rd-06": "npm run build:tests && node --test dist/rd-06/contracts.test.js",
     "example:fallback": "npm run build && node dist/fallback/example.js"
   },
   "dependencies": { "rxjs": "7.8.2" },
-  "devDependencies": { "typescript": "5.8.3" },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "fast-check": "4.10.2",
+    "typescript": "5.8.3"
+  },
   "engines": { "node": ">=22" }
 }

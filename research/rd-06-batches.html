@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Batches and Chunks · RxJS Operator Redesign · RD-06</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f4f6f8;
+      --surface: #fff;
+      --ink: #192435;
+      --muted: #526176;
+      --rule: #d4dce5;
+      --batch: #164c9a;
+      --batch-bg: #e2edff;
+      --chunk: #075f54;
+      --chunk-bg: #d7f3eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #121820;
+        --surface: #1a2330;
+        --ink: #ecf1fb;
+        --muted: #b6c3d5;
+        --rule: #3d4a5f;
+        --batch: #c1d7ff;
+        --batch-bg: #233d67;
+        --chunk: #a5efda;
+        --chunk-bg: #114a43;
+      }
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1rem/1.5 system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main { max-width: 58rem; margin: auto; padding: clamp(1rem, 4vw, 2.5rem) }
+    h1, h2, p, ul { margin: 0 }
+    h1 { font-size: clamp(1.75rem, 5vw, 2.6rem); letter-spacing: -.045em; line-height: 1.2 }
+    h2 { font-size: 1rem; font-weight: 650 }
+    header { display: grid; gap: .45rem; margin-bottom: 1.25rem }
+    .edition, footer { color: var(--muted); font-size: .84rem }
+    .edition { font-weight: 600; letter-spacing: .03em }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem }
+    label, .row, .source, ul { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap }
+    label, .row { justify-content: space-between; font-weight: 600 }
+    input { display: block; width: 100%; margin: 0; height: 2.75rem; cursor: pointer; accent-color: var(--batch) }
+    output { color: var(--batch); font-size: 1.15rem }
+    .results { margin-top: .5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 1rem }
+    .results > * { padding: 1.15rem clamp(.85rem, 3vw, 1.5rem) }
+    .results > * + * { border-top: 1px solid var(--rule) }
+    .source h2 { margin-right: .35rem }
+    .source span { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--ink); color: var(--surface) }
+    .source code, .hint, .time { color: var(--muted) }
+    .source code { margin-left: .25rem }
+    .batch { --color: var(--batch); --fill: var(--batch-bg) }
+    .chunk { --color: var(--chunk); --fill: var(--chunk-bg) }
+    .row { color: var(--color); gap: .25rem 1rem }
+    code { font-family: ui-monospace, monospace; font-size: .92em; overflow-wrap: anywhere }
+    .hint { margin: .25rem 0 .8rem; font-size: .94rem }
+    ul { align-items: start; list-style: none; padding: 0; gap: .75rem }
+    li { display: grid; gap: .25rem; text-align: center }
+    .members {
+      min-width: 6rem; padding: .48rem .8rem;
+      border-radius: .4rem; color: var(--color); background: var(--fill);
+      font-weight: 600;
+    }
+    .chunk .members { border-radius: 3rem }
+    .empty { background: repeating-linear-gradient(135deg, var(--surface) 0 5px, var(--chunk-bg) 5px 10px) }
+    .time { font-size: .84rem }
+    .reason { font-size: .96rem }
+    footer { margin-top: 1rem }
+    @media (max-width: 42rem) {
+      .controls { grid-template-columns: 1fr; gap: 0 }
+      .controls > div { display: grid; grid-template-columns: 8.5rem 1fr; align-items: center; gap: 1rem }
+      label { font-size: .9rem }
+      .members { min-width: 5rem }
+      .source { gap: .4rem }
+      ul { gap: .6rem }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="edition">RxJS Operator Redesign · RD-06 · RxJS 7.8.2</p>
+      <h1>When do you receive a group?</h1>
+      <p>Change the input length from 4 to 5. What fills the empty Chunk? Then vary the stride, the number of arrivals between group starts.</p>
+    </header>
+
+    <div class="controls" role="group" aria-label="Sequence and grouping parameters">
+      <div>
+        <label for="length">Input length <output id="length-value" for="length">4</output></label>
+        <input type="range" id="length" min="0" max="8" value="4">
+      </div>
+      <div>
+        <label for="size">Group size <output id="size-value" for="size">2</output></label>
+        <input type="range" id="size" min="1" max="5" value="2">
+      </div>
+      <div>
+        <label for="stride">Stride <output id="stride-value" for="stride">2</output></label>
+        <input type="range" id="stride" min="1" max="5" value="2">
+      </div>
+    </div>
+
+    <noscript>Enable JavaScript to explore the sequences in this offline model.</noscript>
+    <div class="results" aria-live="polite" aria-atomic="true">
+      <section class="source" aria-label="Input sequence">
+        <h2>Input</h2>
+        <div class="source" id="values"></div>
+      </section>
+      <section class="batch" aria-label="Batch membership and emission">
+        <div class="row">
+          <h2><code id="buffer"></code></h2>
+          <span id="batch-count"></span>
+        </div>
+        <p class="hint">Receive a Batch as an array when it closes. Completion releases all unfinished Batches.</p>
+        <ul id="batches" aria-label="Arrays and their delivery times"></ul>
+      </section>
+      <section class="chunk" aria-label="Chunk membership and opening">
+        <div class="row">
+          <h2><code id="window"></code></h2>
+          <span id="chunk-count"></span>
+        </div>
+        <p class="hint">Receive a Chunk as a live Observable when it opens. Connect immediately to see its values as they arrive.</p>
+        <ul id="chunks" aria-label="Live sequences and their opening times"></ul>
+      </section>
+      <p class="reason" id="reason"></p>
+    </div>
+
+    <footer>
+      <p>This offline model calculates group membership and timing for a finite sequence that completes normally. It runs without RxJS. The 225 settings were checked against RxJS 7.8.2.</p>
+      <p>Hans Schenker and ChatGPT (OpenAI) · RxJS from First Principles</p>
+    </footer>
+  </main>
+
+  <script>
+    const byId = id => document.getElementById(id)
+    const controls = ['length', 'size', 'stride'].map(byId)
+
+    // Each start is the number of source values that have already arrived.
+    function groupValues(source, size, stride) {
+      const batches = []
+      const chunks = []
+      for (let start = 0; start <= source.length; start += stride) {
+        const values = source.slice(start, start + size)
+        // A Chunk opens even when completion is the next notification.
+        chunks.push({ values, open: start })
+        // A Batch needs at least one value before it can be released.
+        if (values.length > 0) {
+          const close = values.length === size ? start + size : 'complete'
+          batches.push({ values, close })
+        }
+      }
+      return { batches, chunks }
+    }
+
+    function createText(tag, text, className = '') {
+      const element = document.createElement(tag)
+      element.className = className
+      element.textContent = text
+      return element
+    }
+
+    function groupItem(members, timing, empty = false) {
+      const item = document.createElement('li')
+      item.append(
+        createText('span', members, empty ? 'members empty' : 'members'),
+        createText('span', timing, 'time')
+      )
+      return item
+    }
+
+    function describeBoundary(length, size, stride) {
+      if (length === 0) {
+        return 'The first Chunk opens on connection. The source completes before any value can start a Batch.'
+      }
+      const grouping = stride < size ? 'Groups can overlap.'
+        : stride > size ? 'Gaps can leave values outside every group.'
+        : 'The groups are adjacent.'
+      const boundary = length % stride === 0
+        ? 'A new Chunk opens just after ' + length + '. Completion leaves it empty.'
+        : 'Every Chunk receives at least one value before completion.'
+      return grouping + ' ' + boundary
+    }
+
+    function render() {
+      const [length, size, stride] = controls.map(control => {
+        byId(control.id + '-value').value = control.value
+        return control.valueAsNumber
+      })
+      const source = Array.from({ length }, (_, index) => index + 1)
+      const { batches, chunks } = groupValues(source, size, stride)
+      byId('values').replaceChildren(
+        ...source.map(value => createText('span', value)),
+        createText('code', 'complete()')
+      )
+
+      const parameters = '(' + size + ', ' + stride + ')'
+      byId('buffer').textContent = 'bufferCount' + parameters
+      byId('window').textContent = 'windowCount' + parameters
+      byId('batch-count').textContent = batches.length + (batches.length === 1 ? ' Batch' : ' Batches')
+      byId('chunk-count').textContent = chunks.length + (chunks.length === 1 ? ' Chunk' : ' Chunks')
+
+      const arrays = batches.map(({ values, close }) =>
+        groupItem('[' + values.join(', ') + ']', 'on ' + close)
+      )
+      if (arrays.length === 0) arrays.push(createText('li', 'No array emitted'))
+      byId('batches').replaceChildren(...arrays)
+
+      const sequences = chunks.map(({ values, open }) =>
+        groupItem(
+          values.length ? values.join(' → ') : 'Empty',
+          open === 0 ? 'at start' : 'after ' + open,
+          values.length === 0
+        )
+      )
+      byId('chunks').replaceChildren(...sequences)
+      byId('reason').textContent = describeBoundary(length, size, stride)
+    }
+
+    controls.forEach(control => control.addEventListener('input', render))
+    render()
+  </script>
+</body>
+</html>

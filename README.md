@@ -31,6 +31,7 @@ Our research hypothesis is that approximately 117 operator names could be repres
 | RD-03 | Skip values | `skipD` |
 | RD-04 | Discover fundamental operator families | [34 candidate families](research/RD-04-FUNDAMENTAL-FAMILIES.md) |
 | RD-05 | Implement parameterized family prototypes | [Executable policy dispatchers](docs/IMPLEMENTATION-GUIDE.md) |
+| RD-06 | Verify 12 operator families | [Family, Strategy, Parameter and Invariants](research/RD-06-FAMILY-STRATEGY-PARAMETER-AND-INVARIANTS.md) |
 
 ### RD-01 — Fallback operators
 
@@ -74,6 +75,16 @@ All 34 candidate families now have executable TypeScript prototype interfaces. T
 [Implementation guide and examples](docs/IMPLEMENTATION-GUIDE.md) · [Source modules](src/families) · [Implementation verification](tests/generalized-families.test.mjs)
 
 The three layers remain distinct: family discovery, executable policy dispatch and future open user-defined policy contracts. These prototypes cover the representative policies in the guide, not every historical RxJS overload. They do not yet implement SCOB's custom-policy engine.
+
+## RD-06 — Family, Strategy, Parameter and Invariants
+
+> **A family names the decision. A strategy says how to make it. A parameter supplies the rule or limit. An invariant tells us what must remain true when the inputs change.**
+
+What decides when Take finishes? A number can limit the prefix or the retained suffix. A predicate tests each arrival until it fails. A signal lets a separate source close the connection. [Read the policy types](research/RD-06-FAMILY-STRATEGY-PARAMETER-AND-INVARIANTS.md#read-the-policy-type-as-a-question) and predict the first difference in each pair of examples.
+
+RD-06 checks 12 families against independent models and RxJS 7.8.2. The same 12 QuickCheck-style properties and 11 fixed examples run against the RD-05 exports and a narrower test-only proposal. Use `npm run test:rd-06` for the comparison. The full `npm test` also includes it.
+
+[Analysis and replay instructions](research/RD-06-FAMILY-STRATEGY-PARAMETER-AND-INVARIANTS.md) · [Typed proposals](tests/rd-06/proposal.ts) · [Inference checks](tests/rd-06/types.ts) · [Property tests](tests/rd-06/contracts.test.ts) · [Offline Batch and Chunk comparison](research/rd-06-batches.html)
 
 ## Research method
 

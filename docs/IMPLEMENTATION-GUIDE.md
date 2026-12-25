@@ -77,9 +77,11 @@ Import from `src/index.ts` in the project, or compile and use `dist/index.js` (t
 
 ## Verification
 
+[RD-06 — Family, Strategy, Parameter and Invariants](../research/RD-06-FAMILY-STRATEGY-PARAMETER-AND-INVARIANTS.md) compares 12 of these families with a narrower set of overloads. Run `npm run test:rd-06` for the shared properties, timed examples and type checks. RD-05 keeps its original exports.
+
 ```bash
 npm ci
 npm test
 ```
 
-The strict TypeScript build compiles `src/families/types.ts`, including positive output-inference examples and negative policy/parameter checks. [generalized-families.test.mjs](../tests/generalized-families.test.mjs) exercises the dispatchers across all 34 candidate families: fixed and dynamic controls, static and pipeable roles, typed output shapes, virtual-time traces, errors, resource teardown, and shared connection ownership. 104 tests passed (69 prior tests + 35 implementation tests). The tests are finite witnesses, not exhaustive equivalence across all native overloads or custom extensions.
+The strict TypeScript build compiles `src/families/types.ts`, including positive output-inference examples and negative policy/parameter checks. [generalized-families.test.mjs](../tests/generalized-families.test.mjs) exercises the dispatchers across all 34 candidate families: fixed and dynamic controls, static and pipeable roles, typed output shapes, virtual-time traces, errors, resource teardown, and shared connection ownership. At the RD-05 revision, 104 tests passed (69 prior tests + 35 implementation tests). The tests are finite witnesses, not exhaustive equivalence across all native overloads or custom extensions.
