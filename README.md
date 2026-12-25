@@ -32,6 +32,7 @@ Our research hypothesis is that approximately 117 operator names could be repres
 | RD-04 | Discover fundamental operator families | [34 candidate families](research/RD-04-FUNDAMENTAL-FAMILIES.md) |
 | RD-05 | Implement parameterized family prototypes | [Executable policy dispatchers](docs/IMPLEMENTATION-GUIDE.md) |
 | RD-06 | Verify 12 operator families | [Family, Strategy, Parameter and Invariants](research/RD-06-FAMILY-STRATEGY-PARAMETER-AND-INVARIANTS.md) |
+| RD-07 | Find a family by responsibility | [Eight Responsibility Areas and the five-level hierarchy](research/RD-07-RESPONSIBILITY-AREAS.md) |
 
 ### RD-01 — Fallback operators
 
@@ -85,6 +86,12 @@ What decides when Take finishes? A number can limit the prefix or the retained s
 RD-06 checks 12 families against independent models and RxJS 7.8.2. The same 12 QuickCheck-style properties and 11 fixed examples run against the RD-05 exports and a narrower test-only proposal. Use `npm run test:rd-06` for the comparison. The full `npm test` also includes it.
 
 [Analysis and replay instructions](research/RD-06-FAMILY-STRATEGY-PARAMETER-AND-INVARIANTS.md) · [Typed proposals](tests/rd-06/proposal.ts) · [Inference checks](tests/rd-06/types.ts) · [Property tests](tests/rd-06/contracts.test.ts) · [Offline Batch and Chunk comparison](research/rd-06-batches.html)
+
+## RD-07 — Responsibility Areas
+
+When someone at a packing station presses Stop, should the workflow finish processing the readings already collected or cancel the work in progress? Follow the same three calls through two different workflows. Moving `takeD('until', stop$)` changes whether Buffer and Flatten receive completion or cancellation.
+
+[Eight areas and 34 families](research/RD-07-RESPONSIBILITY-AREAS.md#eight-responsibility-areas) · [Five levels and three practical examples](research/RD-07-RESPONSIBILITY-AREAS.md#five-levels-three-practical-examples) · [Run the examples](tests/rd-07.test.mjs)
 
 ## Research method
 
